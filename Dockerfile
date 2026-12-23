@@ -33,7 +33,7 @@ COPY --from=builder /app/server ./server
 RUN mkdir -p /data/downloads /data/thumbnails && chown -R node:node /data /app
 USER node
 
-VOLUME ["/data"]
+ 
 EXPOSE 3002
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
