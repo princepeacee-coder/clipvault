@@ -109,7 +109,11 @@ export default function App() {
     try {
       const res = await api.inspect(cleaned);
       setPreview(res.video);
-      setSelectedQuality(res.video?.qualities?.[0]?.id || 'best');
+      setSelectedQuality(
+  res.video?.qualities?.find(q => q.id === 'h480')?.id ||
+  res.video?.qualities?.[0]?.id ||
+  'best'
+);
     } catch (err) {
       setError(err.message);
     } finally {
