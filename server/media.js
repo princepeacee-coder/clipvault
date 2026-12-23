@@ -277,7 +277,8 @@ export async function downloadVideo({ url, platform, qualityId, downloadsDir, th
   }
 
   // Locate the produced file matching our unique stem
-  const match = readdirSync(downloadsDir).find((f) => f.startsWith(`${stem}.`));
+  const match = readdirSync(downloadsDir)
+  .find((f) => f === `${stem}.${selector.ext}`);
   if (!match) {
     throw new Error('Download finished, but the saved file could not be located.');
   }
