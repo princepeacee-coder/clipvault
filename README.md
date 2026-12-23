@@ -1,4 +1,4 @@
-# ClipVault
+# Mazi vault 
 
 Save, organize, play, and download publicly accessible videos from **X (`x.com` / `twitter.com`)** and **Facebook (`facebook.com` / `fb.watch`)**.
 
@@ -19,7 +19,7 @@ Runs at `http://localhost:3002`.
 
 ## Deploying
 
-ClipVault stores your SQLite library, saved videos, and cached thumbnails inside `/data`. Attach a **persistent volume** mounted at `/data`.
+mazivault stores your SQLite library, saved videos, and cached thumbnails inside `/data`. Attach a **persistent volume** mounted at `/data`.
 
 ### Railway (lowest starting cost)
 1. Push this repository to GitHub.
@@ -37,4 +37,4 @@ docker build -t clipvault .
 docker run -d -p 3002:3002 -v clipvault-data:/data --name clipvault clipvault
 ```
 
-*Note: ClipVault supports publicly accessible posts only. Private, deleted, or login-gated videos cannot be saved.*
+*Note: maziVault supports publicly accessible posts only. Private, deleted, or login-gated videos cannot be saved.*
