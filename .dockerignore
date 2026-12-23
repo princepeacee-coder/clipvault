@@ -1,0 +1,9 @@
+node_modules
+dist
+data
+downloads
+thumbnails
+.git
+.env
+.env.*
+*.log

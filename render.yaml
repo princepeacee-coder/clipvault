@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: clipvault
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIPVAULT_DB_PATH
+        value: /data/clipvault.sqlite
+      - key: CLIPVAULT_DOWNLOADS_DIR
+        value: /data/downloads
+      - key: CLIPVAULT_THUMBS_DIR
+        value: /data/thumbnails
+    disk:
+      name: clipvault-data
+      mountPath: /data
+      sizeGB: 5
