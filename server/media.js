@@ -85,7 +85,86 @@ export function slugify(text, fallback = 'clip') {
   return cleaned || fallback;
 }
 
-export function buildQualityOptions(formats = []) {
+export function build quality options export async function inspectVideoUrlexport function buildQualityOptions(formats = []) {
+  const heights = new Set();
+
+  for (const f of formats) {
+    if (
+      f &&
+      f.vcodec &&
+      f.vcodec !== 'none' &&
+      typeof f.height === 'number' &&
+      f.height >= 144
+    ) {
+      heights.add(f.height);
+    }
+  }
+
+  const options = [
+    {
+      id: 'best',
+      label: 'Best Quality',
+      detail: 'Highest available quality',
+      isAudio: false,
+      height: null,
+    },
+  ];
+
+  const sorted = [...heights].sort((a, b) => b - a);
+
+  for (const height of sorted) {
+    options.push({
+      id: `h${height}`,
+      label: `${height}p (MP4)`,
+      detail: 'Video with audio',
+      isAudio: false,
+      height,
+    });
+  }
+
+  options.push({
+    id: 'audio',
+    label: 'Audio Only (M4A)',
+    detail: 'Download sound only',
+    isAudio: true,
+    height: null,
+  });
+
+  return options;
+}
+
+function getFormatSelector(qualityId) {
+  if (qualityId === 'audio') {
+    return {
+      format: 'bestaudio/best',
+      label: 'Audio M4A',
+      isAudio: true,
+      ext: 'm4a',
+    };
+  }
+
+  const match = /^h(\d+)$/.exec(qualityId);
+
+  if (match) {
+    const height = Number(match[1]);
+
+    return {
+      format:
+        `bestvideo[height<=${height}]+bestaudio/` +
+        `best[height<=${height}][acodec!=none]`,
+      label: `${height}p MP4`,
+      isAudio: false,
+      ext: 'mp4',
+    };
+  }
+
+  return {
+    format: 'bestvideo+bestaudio/best[acodec!=none]',
+    label: 'Best MP4',
+    isAudio: false,
+    ext: 'mp4',
+  };
+}
   const heights = new Set();
   for (const f of formats) {
     if (f && f.vcodec && f.vcodec !== 'none' && typeof f.height === 'number' && f.height >= 240) {
