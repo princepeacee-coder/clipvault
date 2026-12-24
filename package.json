@@ -1,13 +1,13 @@
 {
   "name": "clipvault",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "node --no-warnings=ExperimentalWarning server/index.js",
-    "server": "node --no-warnings=ExperimentalWarning server/index.js"
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -18,5 +18,8 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^4.5.0",
     "vite": "^6.3.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

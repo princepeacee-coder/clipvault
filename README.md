@@ -1,40 +1,30 @@
-# Mazi vault 
+# ClipVault
 
-Save, organize, play, and download publicly accessible videos from **X (`x.com` / `twitter.com`)** and **Facebook (`facebook.com` / `fb.watch`)**.
+Download public Facebook and X videos as MP4 (with sound) or MP3, and save WhatsApp video uploads.
 
-## Stack
-- **Frontend:** React + Vite + Vanilla CSS
-- **Backend:** Node.js 22 + Express
-- **Media Engine:** `yt-dlp` + `ffmpeg` (invoked safely via `execFile` with hostname allowlist)
-- **Database:** SQLite via `node:sqlite` (WAL mode)
+## Run locally
 
-## Local Development
-Requires Node 22+, `yt-dlp`, and `ffmpeg`:
+Needs Node 22+, `ffmpeg` and `yt-dlp` (`pip install "yt-dlp[default,curl-cffi]"`).
+
 ```bash
 npm install
 npm run build
-npm start
-```
-Runs at `http://localhost:3002`.
-
-## Deploying
-
-mazivault stores your SQLite library, saved videos, and cached thumbnails inside `/data`. Attach a **persistent volume** mounted at `/data`.
-
-### Railway (lowest starting cost)
-1. Push this repository to GitHub.
-2. Create a new Railway project from the repo (`railway.json` configures the Dockerfile build and `/api/health` check).
-3. Attach a **Volume** mounted at `/data` and redeploy.
-
-### Render (one-click blueprint)
-1. Push this repository to GitHub.
-2. On [Render](https://render.com), choose **New → Blueprint** and select the repo.
-3. Render reads `render.yaml`, builds `Dockerfile` (with `yt-dlp` + `ffmpeg`), attaches a 5 GB persistent disk at `/data`, and checks `/api/health`.
-
-### Docker
-```bash
-docker build -t clipvault .
-docker run -d -p 3002:3002 -v clipvault-data:/data --name clipvault clipvault
+npm start        # http://localhost:3002
+npm test
 ```
 
-*Note: maziVault supports publicly accessible posts only. Private, deleted, or login-gated videos cannot be saved.*
+For UI work, run `npm start` and `npm run dev` side by side.
+
+## Deploy on Railway
+
+Connect this GitHub repository as a service. `railway.json` builds the `Dockerfile` (which installs FFmpeg and yt-dlp) and checks `/api/health`. No variables or database are required. Settings are listed in `.env.example`.
+
+Downloaded files are temporary: they are removed after 24 hours, and on each redeploy.
+
+## Limits and safety
+
+- Only public posts. No logins or cookies. Only download what you have permission to save.
+- WhatsApp has no public video links, so it is upload only.
+- A quality is offered only if the source has it. Nothing is upscaled.
+- Only Facebook and X hosts are accepted, and yt-dlp's generic extractor is disabled, so the server cannot be used to fetch arbitrary addresses.
+- Uploads are read with FFmpeg restricted to local video containers.

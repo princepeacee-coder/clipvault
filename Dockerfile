@@ -1,42 +1,32 @@
 FROM node:22-slim AS builder
 WORKDIR /app
-
 COPY package.json package-lock.json ./
 RUN npm ci
-
 COPY . .
 RUN npm run build
 
-FROM node:22-slim AS runner
+FROM node:22-slim
 WORKDIR /app
 
-# Install ffmpeg and latest yt-dlp for X & Facebook video extraction
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      ffmpeg python3 ca-certificates curl \
-    && curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp \
-    && chmod a+rx /usr/local/bin/yt-dlp \
-    && rm -rf /var/lib/apt/lists/*
+# FFmpeg merges and converts; yt-dlp reads public Facebook and X posts.
+# yt-dlp is left unpinned on purpose: the platforms change often, so every deploy takes the newest release.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg python3 python3-venv ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/ytdlp \
+    && /opt/ytdlp/bin/pip install --no-cache-dir "yt-dlp[default,curl-cffi]"
 
 ENV NODE_ENV=production
 ENV PORT=3002
-ENV HOST=0.0.0.0
-ENV CLIPVAULT_DB_PATH=/data/clipvault.sqlite
-ENV CLIPVAULT_DOWNLOADS_DIR=/data/downloads
-ENV CLIPVAULT_THUMBS_DIR=/data/thumbnails
+ENV YTDLP_PATH=/opt/ytdlp/bin/yt-dlp
+ENV CLIPVAULT_DATA_DIR=/app/data
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
-
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
-
-RUN mkdir -p /data/downloads /data/thumbnails && chown -R node:node /data /app
+COPY server ./server
+RUN mkdir -p data && chown node:node data
 USER node
 
- 
 EXPOSE 3002
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3002) + '/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
-
-CMD ["npm", "start"]
+CMD ["node", "server/index.js"]
