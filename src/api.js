@@ -1,76 +1,57 @@
-async function req(path, options = {}) {
-  const res = await fetch(path, {
-    ...options,
-    headers: {
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-      ...options.headers,
-    },
-    body: options.body ? JSON.stringify(options.body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Request failed. Please try again.');
+async function request(path, options) {
+  let res;
+  try {
+    res = await fetch(path, options);
+  } catch {
+    throw new Error('Could not reach ClipVault. Check your connection.');
   }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || `Request failed (${res.status}).`), { status: res.status });
   return data;
 }
 
+const json = (body) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
 export const api = {
-  inspect: (url) => req('/api/inspect', { method: 'POST', body: { url } }),
-  download: (url, qualityId, meta) =>
-    req('/api/download', { method: 'POST', body: { url, qualityId, meta } }),
-  getClips: ({ platform = 'all', q = '' } = {}) => {
-    const params = new URLSearchParams();
-    if (platform && platform !== 'all') params.set('platform', platform);
-    if (q.trim()) params.set('q', q.trim());
-    const qs = params.toString();
-    return req(`/api/clips${qs ? `?${qs}` : ''}`);
-  },
-  deleteClip: (id) => req(`/api/clips/${id}`, { method: 'DELETE' }),
+  health: () => request('/api/health'),
+  inspect: (url) => request('/api/inspect', json({ url })),
+  createJob: (inspectId, choice) => request('/api/jobs', json({ inspectId, choice })),
+  job: (id) => request(`/api/jobs/${id}`),
+  remove: (id) => request(`/api/jobs/${id}`, { method: 'DELETE' }),
+  // XMLHttpRequest, because fetch cannot report upload progress.
+  upload: (file, format, onProgress) =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/api/uploads?format=${format}&name=${encodeURIComponent(file.name)}`);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
+      xhr.onload = () => {
+        let data = {};
+        try { data = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+        if (xhr.status < 300) resolve(data);
+        else reject(new Error(data.error || `Upload failed (${xhr.status}).`));
+      };
+      xhr.onerror = () => reject(new Error('The upload was interrupted. Check your connection and try again.'));
+      xhr.send(file);
+    }),
 };
 
-export function detectPlatform(rawUrl) {
-  try {
-    const host = new URL(rawUrl.trim()).hostname.toLowerCase();
-    if (
-      ['x.com', 'www.x.com', 'mobile.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com', 'vxtwitter.com', 'fxtwitter.com'].includes(
-        host
-      )
-    ) {
-      return 'x';
-    }
-    if (['facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.watch', 'www.fb.watch'].includes(host)) {
-      return 'facebook';
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
+export const fileUrl = (id) => `/api/jobs/${id}/file`;
 
-export function formatDuration(sec) {
-  if (typeof sec !== 'number' || Number.isNaN(sec) || sec <= 0) return '—';
-  const total = Math.round(sec);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
-  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  return `${m}:${String(s).padStart(2, '0')}`;
+export function formatDuration(seconds) {
+  if (!seconds) return null;
+  const s = Math.round(seconds);
+  const pad = (n) => String(n).padStart(2, '0');
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
 }
 
 export function formatBytes(bytes) {
-  if (!bytes || bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  let val = bytes;
-  let idx = 0;
-  while (val >= 1024 && idx < units.length - 1) {
-    val /= 1024;
-    idx += 1;
-  }
-  return `${val.toFixed(val >= 10 || idx === 0 ? 0 : 1)} ${units[idx]}`;
+  if (!bytes) return '';
+  return bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function thumbnailSrc(url) {
-  if (!url) return '';
-  if (url.startsWith('/api/')) return url;
-  return `/api/thumbnail-proxy?url=${encodeURIComponent(url)}`;
+export function detectPlatform(value) {
+  if (/(^|\/\/|\.)(x|twitter|vxtwitter|fxtwitter)\.com\//i.test(value)) return 'x';
+  if (/(^|\/\/|\.)(facebook\.com|fb\.watch)\//i.test(value)) return 'facebook';
+  return null;
 }

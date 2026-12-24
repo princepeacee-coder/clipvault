@@ -7,3 +7,4 @@ thumbnails
 .env
 .env.*
 *.log
+test
